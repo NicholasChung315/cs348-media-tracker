@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Entries{% endblock %}
+{% block content %}
+  {% import "_filters.html" as f with context %}
+  <div class="page-head">
+    <h1>Entries <span class="muted count">{% if any_filter %}{{ rows|length }} of {{ total }}{% else %}{{ total }}{% endif %}</span></h1>
+    <a class="btn primary" href="{{ url_for('entry_new') }}">+ Add entry</a>
+  </div>
+
+  {% if errors %}
+    <div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  <form method="get" class="filters compact">
+    <fieldset>
+      {{ f.main_filters() }}
+      <div class="filter-buttons">
+        <button class="btn primary" type="submit">Filter</button>
+        {% if any_filter %}<a class="btn" href="{{ url_for('entries') }}">Clear</a>{% endif %}
+      </div>
+      <details class="wide more" {{ f.more_in_use() }}>
+        <summary>More filters</summary>
+        <div class="more-grid">{{ f.more_filters() }}</div>
+      </details>
+    </fieldset>
+  </form>
+  {% if any_filter and rows %}
+    <p class="muted small-note">Want statistics for these entries?
+      <a href="{{ url_for('report') }}?{{ request.query_string.decode() }}">Open this selection as a report →</a></p>
+  {% endif %}
+
+  <div class="table-wrap">
+  <table class="list">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Type</th>
+        <th>Status</th>
+        <th class="num">Rating</th>
+        <th>Progress</th>
+        <th>Genres</th>
+        <th>Owned</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for e in rows %}
+      <tr>
+        <td>
+          <div class="title">{{ e.title }}</div>
+          <div class="sub">
+            {{ e.creator_name or '' }}{% if e.creator_name and e.series_name %} · {% endif %}{% if e.series_name %}Series: {{ e.series_name }}{% endif %}
+          </div>
+        </td>
+        <td>{{ e.type_name }}</td>
+        <td>
+          <span class="pill status-{{ e.status_name|lower|replace(' ', '-') }}">{{ e.status_name }}</span>
+          {% if e.priority %}<div class="sub">Priority: {{ e.priority }}</div>{% endif %}
+        </td>
+        <td class="num">{{ '%.1f'|format(e.rating) if e.rating is not none else '—' }}</td>
+        <td>
+          {% if e.total_units %}
+            {{ e.progress }} / {{ e.total_units }} {{ e.unit_label }}
+          {% elif e.progress %}
+            {{ e.progress }} {{ e.unit_label }}
+          {% else %}—{% endif %}
+          {% if e.latest_known is not none and e.latest_known > e.progress %}
+            <div class="sub warn">{{ e.latest_known - e.progress }} behind</div>
+          {% endif %}
+          {% if e.status_name == 'Caught Up' and e.days_since_caught_up is not none %}
+            <div class="sub {{ 'warn' if e.days_since_caught_up > 90 }}">caught up {{ e.days_since_caught_up }} days ago</div>
+          {% endif %}
+          {% if e.times_revisited %}
+            <div class="sub">{{ e.revisit_label }} ×{{ e.times_revisited }}</div>
+          {% endif %}
+        </td>
+        <td class="genres">{{ e.genres or '' }}</td>
+        <td>
+          {% if e.owned_format %}
+            {{ e.owned_format }}
+            <div class="sub">{{ e.volumes_owned }}{% if e.total_volumes %} / {{ e.total_volumes }}{% endif %} vol.</div>
+          {% endif %}
+        </td>
+        <td class="actions">
+          <a class="btn small" href="{{ url_for('entry_edit', entry_id=e.entry_id, next=request.full_path) }}">Edit</a>
+          <form method="post" action="{{ url_for('entry_delete', entry_id=e.entry_id) }}"
+                onsubmit="return confirm('Delete ' + {{ e.title|tojson }} + '? This cannot be undone.');">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="btn small danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">{{ 'No entries match these filters.' if any_filter else 'No entries yet.' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+  <h1>My media</h1>
+  <p class="lead">{{ total }} entries tracked.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>By status</h2>
+      <table>
+        {% for row in by_status %}
+          <tr><td><a href="{{ url_for('entries', status_id=row['status_id']) }}">{{ row["name"] }}</a></td><td class="num">{{ row["n"] }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>By type</h2>
+      <table>
+        {% for row in by_type %}
+          <tr><td><a href="{{ url_for('entries', type_id=row['type_id']) }}">{{ row["name"] }}</a></td><td class="num">{{ row["n"] }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Report{% endblock %}
+{% block content %}
+  <h1>Report</h1>
+  <p class="muted">Statistics for any selection of entries. Pick filters (blank means “any”); the numbers and the list below use exactly the same filters. For everyday browsing, use <a href="{{ url_for('entries') }}">Entries</a>.</p>
+
+  {% if errors %}
+    <div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  {% import "_filters.html" as f with context %}
+
+  {# Filter form. GET, so the filters live in the URL: refreshing the page
+     re-runs the same report. #}
+  <form method="get" class="filters">
+    <fieldset>
+      <legend>Filters</legend>
+      {{ f.main_filters() }}
+      {{ f.more_filters() }}
+
+      <div class="wide form-actions">
+        <button class="btn primary" type="submit">Run report</button>
+        <a class="btn" href="{{ url_for('report') }}">Clear filters</a>
+        <span class="muted small-note">Date filters only include entries that have a finish date.</span>
+      </div>
+    </fieldset>
+  </form>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-num">{{ stats.n }}</div><div class="stat-label">entries</div></div>
+    <div class="stat"><div class="stat-num">{{ '%.2f'|format(stats.avg_rating) if stats.avg_rating is not none else '—' }}</div>
+      <div class="stat-label">average rating{% if stats.n_rated != stats.n %} ({{ stats.n_rated }} rated){% endif %}</div></div>
+    <div class="stat"><div class="stat-num">{{ stats.n_completed or 0 }}</div><div class="stat-label">completed</div></div>
+    <div class="stat"><div class="stat-num">{{ stats.n_active or 0 }}</div><div class="stat-label">in progress / caught up</div></div>
+    <div class="stat"><div class="stat-num">{{ ((100 * stats.n_recommend / stats.n)|round|int ~ '%') if stats.n else '—' }}</div><div class="stat-label">recommend revisiting</div></div>
+    <div class="stat"><div class="stat-num">{{ stats.total_revisits or 0 }}</div><div class="stat-label">total revisits</div></div>
+    <div class="stat"><div class="stat-num">{{ (stats.avg_completion ~ '%') if stats.avg_completion is not none else '—' }}</div><div class="stat-label">average completion</div></div>
+    <div class="stat"><div class="stat-num">{{ stats.n_owned or 0 }}</div><div class="stat-label">owned{% if stats.remaining_cost %} · ${{ '%.2f'|format(stats.remaining_cost) }} to complete{% endif %}</div></div>
+  </div>
+
+  {% if rows %}
+  <div class="grid two">
+    <section class="card">
+      <h2>By type</h2>
+      <table>
+        <tr><th>Type</th><th class="num">Entries</th><th class="num">Avg rating</th></tr>
+        {% for t in by_type %}
+          <tr><td>{{ t.type_name }}</td><td class="num">{{ t.n }}</td>
+              <td class="num">{{ '%.2f'|format(t.avg_rating) if t.avg_rating is not none else '—' }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+    <section class="card">
+      <h2>Top rated</h2>
+      <ol class="top">
+        {% for r in top_rated %}<li><strong>{{ '%.1f'|format(r.rating) }}</strong> {{ r.title }} <span class="muted">· {{ r.type_name }}</span></li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+  {% endif %}
+
+  <h2 class="section">Matching entries</h2>
+  <div class="table-wrap">
+  <table class="list">
+    <thead><tr>
+      <th>Title</th><th>Type</th><th>Status</th><th class="num">Rating</th>
+      <th>Progress</th><th>Finished</th><th>Genres</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for e in rows %}
+      <tr>
+        <td><div class="title">{{ e.title }}</div>
+            <div class="sub">{{ e.creator_name or '' }}{% if e.creator_name and e.series_name %} · {% endif %}{{ ('Series: ' ~ e.series_name) if e.series_name else '' }}</div></td>
+        <td>{{ e.type_name }}</td>
+        <td><span class="pill status-{{ e.status_name|lower|replace(' ', '-') }}">{{ e.status_name }}</span></td>
+        <td class="num">{{ '%.1f'|format(e.rating) if e.rating is not none else '—' }}</td>
+        <td>{% if e.total_units %}{{ e.progress }} / {{ e.total_units }} {{ e.unit_label }}{% elif e.progress %}{{ e.progress }} {{ e.unit_label }}{% else %}—{% endif %}
+            {% if e.times_revisited %}<div class="sub">{{ e.revisit_label }} ×{{ e.times_revisited }}</div>{% endif %}</td>
+        <td>{{ e.date_finished or '—' }}</td>
+        <td class="genres">{{ e.genres or '' }}</td>
+        <td class="actions"><a class="btn small" href="{{ url_for('entry_edit', entry_id=e.entry_id, next=request.full_path) }}">Edit</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">No entries match these filters.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  {# Shows the exact SQL that ran, with its ? placeholders and the
+     values passed separately. #}
+  <details class="sql">
+    <summary>Show the SQL query for this report</summary>
+    <pre>{{ sql_shown }}</pre>
+    <p><strong>Parameters:</strong> {{ params_shown }}</p>
+  </details>
+{% endblock %}

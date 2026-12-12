@@ -1,0 +1,78 @@
+{# Shared filter fields, used by the Entries page and the Report page.
+   Every dropdown is built from the database (lookups), nothing hard-coded. #}
+{% macro opt(key, value, label) -%}
+  <option value="{{ value }}" {{ 'selected' if chosen[key] == value|string }}>{{ label }}</option>
+{%- endmacro %}
+
+{% macro main_filters() %}
+  <label class="search">Search
+    <input name="q" type="search" value="{{ chosen.q }}" placeholder="Title, creator or series">
+  </label>
+  <label>Type
+    <select name="type_id">
+      <option value="">Any</option>
+      {% for t in lookups.types %}{{ opt('type_id', t.type_id, t.name) }}{% endfor %}
+    </select>
+  </label>
+  <label>Status
+    <select name="status_id">
+      <option value="">Any</option>
+      {% for s in lookups.statuses %}{{ opt('status_id', s.status_id, s.name) }}{% endfor %}
+    </select>
+  </label>
+  <label>Genre
+    <select name="genre_id">
+      <option value="">Any</option>
+      {% for g in lookups.genres %}{{ opt('genre_id', g.genre_id, g.name) }}{% endfor %}
+    </select>
+  </label>
+  <label>Sort by
+    <select name="sort">
+      {% for key, (label, _) in SORTS.items() %}{{ opt('sort', key, label) }}{% endfor %}
+    </select>
+  </label>
+{% endmacro %}
+
+{% macro more_filters() %}
+  <label>Creator
+    <select name="creator_id">
+      <option value="">Any</option>
+      {% for c in lookups.creators %}{{ opt('creator_id', c.creator_id, c.name) }}{% endfor %}
+    </select>
+  </label>
+  <label>Series
+    <select name="series_id">
+      <option value="">Any</option>
+      {% for s in lookups.series %}{{ opt('series_id', s.series_id, s.name) }}{% endfor %}
+    </select>
+  </label>
+  <label>Rating from
+    <input name="rating_min" type="number" min="0" max="10" step="0.1" value="{{ chosen.rating_min }}" placeholder="0.0">
+  </label>
+  <label>Rating to
+    <input name="rating_max" type="number" min="0" max="10" step="0.1" value="{{ chosen.rating_max }}" placeholder="10.0">
+  </label>
+  <label>Finished from
+    <input name="finished_from" type="date" value="{{ chosen.finished_from }}">
+  </label>
+  <label>Finished to
+    <input name="finished_to" type="date" value="{{ chosen.finished_to }}">
+  </label>
+  <label>Ownership
+    <select name="owned">
+      <option value="">Any</option>
+      {% for value, label in OWNED_FILTERS.items() %}{{ opt('owned', value, label) }}{% endfor %}
+    </select>
+  </label>
+  <label>Recommend revisit
+    <select name="recommend_revisit">
+      <option value="">Any</option>
+      {% for r in RECOMMEND %}{{ opt('recommend_revisit', r, r) }}{% endfor %}
+    </select>
+  </label>
+{% endmacro %}
+
+{% macro more_in_use() -%}
+  {{- 'open' if chosen.creator_id or chosen.series_id or chosen.rating_min or chosen.rating_max
+       or chosen.finished_from or chosen.finished_to or chosen.owned or chosen.recommend_revisit -}}
+{%- endmacro %}

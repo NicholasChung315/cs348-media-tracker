@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% set heading = 'Add entry' if is_new else 'Edit entry' %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+  <h1>{{ heading }}</h1>
+
+  {% if errors %}
+    <div class="flash error">
+      <strong>Please fix the following:</strong>
+      <ul>{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+
+  {% macro val(name) -%}{{ '' if entry.get(name) is none else entry.get(name) }}{%- endmacro %}
+  {% macro selected(name, value) -%}{{ 'selected' if val(name) == value|string }}{%- endmacro %}
+
+  <form method="post" class="entry-form">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    {% if not is_new %}
+      {# The version loaded with the form; the save is rejected if it changed meanwhile. #}
+      <input type="hidden" name="version" value="{{ val('version') }}">
+    {% endif %}
+
+    <fieldset>
+      <legend>Basics</legend>
+      <label class="wide">Title *
+        <input name="title" required maxlength="300" value="{{ val('title') }}">
+      </label>
+
+      {# Dropdowns built from the database (MediaTypes, Statuses, Creators, Series). #}
+      <label>Type *
+        <select name="type_id" id="type_id" required>
+          <option value="">— choose —</option>
+          {% for t in lookups.types %}
+            <option value="{{ t.type_id }}" data-unit="{{ t.unit_label }}" data-revisit="{{ t.revisit_label }}"
+                    {{ selected('type_id', t.type_id) }}>{{ t.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>Status *
+        <select name="status_id" required>
+          <option value="">— choose —</option>
+          {% for s in lookups.statuses %}
+            <option value="{{ s.status_id }}" {{ selected('status_id', s.status_id) }}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>Creator
+        <select name="creator_id">
+          <option value="">— none —</option>
+          {% for c in lookups.creators %}
+            <option value="{{ c.creator_id }}" {{ selected('creator_id', c.creator_id) }}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <input name="new_creator" placeholder="…or type a new creator" value="{{ val('new_creator') }}">
+      </label>
+
+      <label>Series
+        <select name="series_id">
+          <option value="">— none —</option>
+          {% for s in lookups.series %}
+            <option value="{{ s.series_id }}" {{ selected('series_id', s.series_id) }}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+        <input name="new_series" placeholder="…or type a new series" value="{{ val('new_series') }}">
+      </label>
+
+      {# Checkboxes built from the Genres table. #}
+      <div class="wide">
+        <span class="label">Genres</span>
+        <div class="checks">
+          {% for g in lookups.genres %}
+            <label class="check">
+              <input type="checkbox" name="genre_ids" value="{{ g.genre_id }}"
+                     {{ 'checked' if g.genre_id in genre_ids }}> {{ g.name }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <label class="wide">Link
+        <input name="link" type="url" placeholder="https://…" value="{{ val('link') }}">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Progress</legend>
+      <label>Progress (<span class="unit">units</span>)
+        <input name="progress" type="number" min="0" step="1" value="{{ val('progress') }}">
+      </label>
+      <label>Total (<span class="unit">units</span>)
+        <input name="total_units" type="number" min="1" step="1" value="{{ val('total_units') }}">
+      </label>
+      <label>Latest known (<span class="unit">units</span>)
+        <input name="latest_known" type="number" min="0" step="1" value="{{ val('latest_known') }}">
+      </label>
+      <label>Caught up date
+        <input name="caught_up_date" type="date" value="{{ val('caught_up_date') }}">
+      </label>
+      <label>Release status
+        <select name="release_status">
+          <option value="">—</option>
+          {% for r in RELEASE_STATUSES %}<option {{ selected('release_status', r) }}>{{ r }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Priority <small class="muted">(for the backlog)</small>
+        <select name="priority">
+          <option value="">—</option>
+          {% for p in PRIORITIES %}<option {{ selected('priority', p) }}>{{ p }}</option>{% endfor %}
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Opinion</legend>
+      <label>Rating (0.0 – 10.0)
+        <input name="rating" type="number" min="0" max="10" step="0.1" value="{{ val('rating') }}">
+      </label>
+      <label><span class="revisit-cap">Revisit</span> count
+        <input name="times_revisited" type="number" min="0" step="1" value="{{ val('times_revisited') }}">
+      </label>
+      <label>Recommend <span class="revisit">revisit</span>?
+        <select name="recommend_revisit">
+          <option value="">—</option>
+          {% for r in RECOMMEND %}<option {{ selected('recommend_revisit', r) }}>{{ r }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="wide">Comments
+        <textarea name="comments" rows="3">{{ val('comments') }}</textarea>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Ownership</legend>
+      <label>Owned format
+        <select name="owned_format">
+          <option value="">Not owned</option>
+          {% for o in OWNED_FORMATS %}<option {{ selected('owned_format', o) }}>{{ o }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Volumes owned
+        <input name="volumes_owned" type="number" min="0" step="1" value="{{ val('volumes_owned') }}">
+      </label>
+      <label>Total volumes
+        <input name="total_volumes" type="number" min="1" step="1" value="{{ val('total_volumes') }}">
+      </label>
+      <label>Price per volume
+        <input name="price_per_volume" type="number" min="0" step="0.01" value="{{ val('price_per_volume') }}">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Dates</legend>
+      <label>Date started
+        <input name="date_started" type="date" value="{{ val('date_started') }}">
+      </label>
+      <label>Date finished
+        <input name="date_finished" type="date" value="{{ val('date_finished') }}">
+      </label>
+    </fieldset>
+
+    <div class="form-actions">
+      <button class="btn primary" type="submit">{{ 'Add entry' if is_new else 'Save changes' }}</button>
+      <a class="btn" href="{{ next_url or url_for('entries') }}">Cancel</a>
+    </div>
+  </form>
+
+  <script>
+    // Show "chapters" / "episodes" / "pages" and "Reread" / "Rewatch" / "Replay"
+    // for the chosen type. The words come from the MediaTypes table (data-* attributes).
+    (function () {
+      const typeSelect = document.getElementById('type_id');
+      function update() {
+        const opt = typeSelect.selectedOptions[0];
+        const unit = (opt && opt.dataset.unit) || 'units';
+        const revisit = (opt && opt.dataset.revisit) || 'revisit';
+        document.querySelectorAll('.unit').forEach(el => el.textContent = unit);
+        document.querySelectorAll('.revisit').forEach(el => el.textContent = revisit.toLowerCase());
+        document.querySelectorAll('.revisit-cap').forEach(el => el.textContent = revisit);
+      }
+      typeSelect.addEventListener('change', update);
+      update();
+    })();
+  </script>
+{% endblock %}
